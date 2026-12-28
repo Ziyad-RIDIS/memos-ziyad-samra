@@ -206,9 +206,26 @@ function Badge({ children, color }) {
 function Card({ item, space, pb, onDelete, onToggleDone, onToggleListItem, onDeleteListItem, onAddListItem, onChangePriority, onEdit }) {
   const [open, setOpen] = useState(false);
   const [newLI, setNewLI] = useState("");
+  const [showDoneLI, setShowDoneLI] = useState(false);
   const doneCount = item.type === "list" ? (item.items || []).filter(i => i.done).length : 0;
   const totalCount = item.type === "list" ? (item.items || []).length : 0;
   const isOverdue = item.dueDate && new Date(item.dueDate) < new Date() && !item.done;
+
+  const renderLI = li => (
+    <div key={li.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid #f9fafb" }}>
+      <button onClick={() => onToggleListItem(item.id, li.id)} style={{
+        width: 20, height: 20, borderRadius: 6, flexShrink: 0,
+        border: `2px solid ${li.done ? pb.color : "#d1d5db"}`,
+        background: li.done ? pb.color : "#fff",
+        display: "flex", alignItems: "center", justifyContent: "center",
+      }}>
+        {li.done && <span style={{ color: "#fff", fontSize: 11 }}>✓</span>}
+      </button>
+      <span style={{ flex: 1, fontSize: 14, color: li.done ? "#9ca3af" : "#374151", textDecoration: li.done ? "line-through" : "none" }}>{li.text}</span>
+      <QtyBadge qty={li.qty} color={li.done ? "#9ca3af" : pb.color} />
+      <button onClick={() => onDeleteListItem(item.id, li.id)} style={{ background: "none", border: "none", color: "#d1d5db", fontSize: 16 }}>×</button>
+    </div>
+  );
 
   return (
     <div style={{
@@ -276,21 +293,7 @@ function Card({ item, space, pb, onDelete, onToggleDone, onToggleListItem, onDel
           {item.body && <p style={{ color: "#6b7280", fontSize: 14, lineHeight: 1.6, margin: "10px 0" }}>{item.body}</p>}
           {item.type === "list" && (
             <div style={{ marginTop: 10 }}>
-              {(item.items || []).map(li => (
-                <div key={li.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid #f9fafb" }}>
-                  <button onClick={() => onToggleListItem(item.id, li.id)} style={{
-                    width: 20, height: 20, borderRadius: 6, flexShrink: 0,
-                    border: `2px solid ${li.done ? pb.color : "#d1d5db"}`,
-                    background: li.done ? pb.color : "#fff",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}>
-                    {li.done && <span style={{ color: "#fff", fontSize: 11 }}>✓</span>}
-                  </button>
-                  <span style={{ flex: 1, fontSize: 14, color: li.done ? "#9ca3af" : "#374151", textDecoration: li.done ? "line-through" : "none" }}>{li.text}</span>
-                  <QtyBadge qty={li.qty} color={li.done ? "#9ca3af" : pb.color} />
-                  <button onClick={() => onDeleteListItem(item.id, li.id)} style={{ background: "none", border: "none", color: "#d1d5db", fontSize: 16 }}>×</button>
-                </div>
-              ))}
+              {(item.items || []).filter(li => !li.done).map(renderLI)}
               <div style={{ marginTop: 10 }}>
                 <ListAdder
                   value={newLI} onChange={setNewLI}
@@ -300,6 +303,18 @@ function Card({ item, space, pb, onDelete, onToggleDone, onToggleListItem, onDel
                   btnStyle={{ background: pb.color, border: "none", color: "#fff", borderRadius: 10, padding: "8px 14px", fontSize: 18, fontWeight: 700 }}
                 />
               </div>
+              {/* Articles cochés : rangés à part, comme les mémos terminés */}
+              {doneCount > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <button onClick={() => setShowDoneLI(s => !s)} style={{
+                    background: "none", border: "none", color: "#9ca3af",
+                    fontSize: 13, fontFamily: "inherit", fontWeight: 600, padding: "4px 0",
+                  }}>
+                    {showDoneLI ? "▼" : "▶"} Terminés ({doneCount})
+                  </button>
+                  {showDoneLI && item.items.filter(li => li.done).map(renderLI)}
+                </div>
+              )}
             </div>
           )}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
